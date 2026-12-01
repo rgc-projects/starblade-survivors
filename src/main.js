@@ -60,8 +60,9 @@ import { dailyChallenge, saveDailyResult } from './daily.js';
 import { TutorialState } from './tutorial.js';
 import { ReplayPlayer, ReplayRecorder, loadReplay, saveReplay } from './replay.js';
 import { KonamiDetector } from './konami.js';
-import { drawStageDecorGrid } from './sprites.js';
+import { drawStageDecorGrid, getArtStyle, getHeroSpriteImage, setArtStyle } from './sprites.js';
 import { adManager } from './ad-manager.js';
+import { WorldVfxLayer } from './vfx.js';
 
 registerWeaponClass(Weapon);
 
@@ -127,6 +128,10 @@ export class Game {
         this.camera = new ShakeCamera();
         this.fpsMeter = new FpsMeter();
         this.effects = new EffectLayer();
+        this.vfx = new WorldVfxLayer();
+        this._hitstopTimer = 0;
+        this._dashCooldown = 0;
+        this._dashMaxCooldown = 2.4;
 
         // Object pools for the churny entities. `prealloc` avoids the
         // first-level burst triggering an allocation cascade.
@@ -544,6 +549,30 @@ export class Game {
         });
         q('btnReviveAd')?.addEventListener('click', () => this.reviveWithAd());
         q('btnRerollAd')?.addEventListener('click', () => this.rerollUpgradesWithAd());
+        q('btnDashSkill')?.addEventListener('click', () => this.triggerDashSlash());
+        q('btnArtStyle')?.addEventListener('click', () => {
+            const next = getArtStyle() === 'hd' ? 'cute' : 'hd';
+            setArtStyle(next);
+            this._syncArtStyleButton();
+        });
+        this._syncArtStyleButton();
+
+        // 绑定键盘空格键 & 画布鼠标左键释放主动技「星刃冲刺斩」
+        window.addEventListener('keydown', (e) => {
+            if (this.state !== GameState.PLAYING) return;
+            if (e.code === 'Space' && !e.repeat) {
+                e.preventDefault();
+                this.triggerDashSlash();
+            }
+        });
+        this.canvas?.addEventListener('pointerdown', (e) => {
+            if (this.state !== GameState.PLAYING || e.button !== 0) return;
+            const rect = this.canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const sx = ((e.clientX - rect.left) / rect.width) * CONFIG.CANVAS_WIDTH;
+            const sy = ((e.clientY - rect.top) / rect.height) * CONFIG.CANVAS_HEIGHT;
+            this.triggerDashSlash(sx + this.camera.worldX, sy + this.camera.worldY);
+        });
         q('btnMenu')?.addEventListener('click', () => {
             this.ui.hideGameOver();
             this.ui.showStart();
@@ -582,6 +611,10 @@ export class Game {
         this.particles = [];
         this.floatingTexts = [];
         this.mines = [];
+        this.vfx.clear();
+        this._hitstopTimer = 0;
+        this._dashCooldown = 0;
+        this._updateDashHud();
         this._bossesSpawned.clear();
         this._bossWarnedAt.clear();
         this._spawnAccumulator = 0;
@@ -625,6 +658,8 @@ export class Game {
             (CONFIG.ARENA_HEIGHT ?? CONFIG.CANVAS_HEIGHT) / 2
         );
         this.player.weapons.push(new Weapon(WEAPONS.WHIP));
+        // 开局同时配备远程自动锁敌「灵能追踪弹」，0 秒开局即有近战刀光 + 追踪弹幕双重反馈
+        this.player.weapons.push(new Weapon(WEAPONS.MAGIC_WAND));
         // 开局预刷 6 只外围先锋小怪，让玩家 2 秒内立即进入割草爽感节奏
         const diffKey = String(this.save.settings.difficulty || 'normal').toUpperCase();
         const diffCfg = Difficulty[diffKey] || Difficulty.NORMAL;
@@ -1100,6 +1135,146 @@ export class Game {
         this.ui.showLevelUp(this.player, (choice) => this._applyUpgrade(choice));
     }
 
+    _syncArtStyleButton() {
+        const btn = document.getElementById('btnArtStyle');
+        if (!btn) return;
+        btn.textContent = getArtStyle() === 'hd' ? '画风: 立绘' : '画风: Q萌';
+    }
+
+    emitHeroAfterimage() {
+        if (!this.player) return;
+        const img = getHeroSpriteImage();
+        this.vfx.emitAfterimage({
+            x: this.player.x,
+            y: this.player.y,
+            facingX: this.player.facingX,
+            size: this.player.size * 4.8,
+            color: this.player.dashAnimTimer > 0 ? '#fde047' : '#22d3ee',
+            img,
+            duration: this.player.dashAnimTimer > 0 ? 0.28 : 0.18
+        });
+    }
+
+    /**
+     * 手动主动技：⚡ 星刃冲刺斩（空格 / 鼠标左键 / 技能按钮，冷却 2.4 秒）
+     * 高速突进 + 短暂无敌 + 拖出 5 层赛博残影 + 沿途爆发青金大月牙斩击 + 微顿帧
+     */
+    triggerDashSlash(targetWorldX, targetWorldY) {
+        if (this.state !== GameState.PLAYING || !this.player || this.player.dead) return;
+        if (this._dashCooldown > 0) return;
+
+        const p = this.player;
+        const mv = this.input.getMoveVector();
+        let dx = mv.x;
+        let dy = mv.y;
+        if (Math.hypot(dx, dy) < 0.1) {
+            if (typeof targetWorldX === 'number' && typeof targetWorldY === 'number') {
+                dx = targetWorldX - p.x;
+                dy = targetWorldY - p.y;
+            } else {
+                dx = p.facingX || 1;
+                dy = 0;
+            }
+        }
+        const len = Math.hypot(dx, dy) || 1;
+        dx /= len;
+        dy /= len;
+        if (Math.abs(dx) > 0.05) p.facingX = dx > 0 ? 1 : -1;
+
+        const startX = p.x;
+        const startY = p.y;
+        const dashDist = 185;
+        const r = p.size;
+        const W = CONFIG.ARENA_WIDTH ?? CONFIG.CANVAS_WIDTH;
+        const H = CONFIG.ARENA_HEIGHT ?? CONFIG.CANVAS_HEIGHT;
+        const endX = Math.max(r, Math.min(W - r, startX + dx * dashDist));
+        const endY = Math.max(r, Math.min(H - r, startY + dy * dashDist));
+        const angle = Math.atan2(endY - startY, endX - startX);
+
+        // 沿途 5 个赛博疾影残影
+        const heroImg = getHeroSpriteImage();
+        for (let i = 0; i < 5; i++) {
+            const frac = i / 5;
+            this.vfx.emitAfterimage({
+                x: startX + (endX - startX) * frac,
+                y: startY + (endY - startY) * frac,
+                facingX: p.facingX,
+                size: p.size * 4.8,
+                color: i % 2 === 0 ? '#22d3ee' : '#f43f5e',
+                img: heroImg,
+                duration: 0.26 - frac * 0.05
+            });
+        }
+
+        p.x = endX;
+        p.y = endY;
+        p.dashAnimTimer = 0.22;
+        p.attackAnimTimer = 0.24;
+        p.invincible = true;
+        p.invincibleTimer = Math.max(p.invincibleTimer, 0.28);
+        this._dashCooldown = this._dashMaxCooldown * p.getCooldownMult();
+
+        // 终结青金破空月牙大刀光 + 落地冲击波
+        this.vfx.emitSlashArc({
+            x: endX + dx * 18,
+            y: endY + dy * 18,
+            angle,
+            radius: 118,
+            spread: Math.PI * 0.92,
+            color: '#38bdf8',
+            coreColor: '#ffffff',
+            accentColor: '#fde047',
+            thickness: 24,
+            duration: 0.26
+        });
+        this.vfx.emitShockwave(endX, endY, 96, '#22d3ee', 0.28);
+
+        // 沿途 + 终点范围伤害判定
+        const dashDmg = Math.round((34 + p.level * 6) * p.getDamageMult());
+        let hitAny = false;
+        const hitSet = new Set();
+        for (const frac of [0.35, 0.7, 1.0]) {
+            const cx = startX + (endX - startX) * frac;
+            const cy = startY + (endY - startY) * frac;
+            const cands = this.spatial ? this.spatial.queryRect(cx, cy, 108) : this.enemies;
+            for (const e of cands) {
+                if (hitSet.has(e) || e.hp <= 0) continue;
+                const d = Math.hypot(e.x - cx, e.y - cy);
+                if (d < 98 + e.size) {
+                    hitSet.add(e);
+                    hitAny = true;
+                    const kDist = Math.hypot(e.x - cx, e.y - cy) || 1;
+                    e.takeDamage(dashDmg, ((e.x - cx) / kDist) * 26, ((e.y - cy) / kDist) * 26);
+                    this.createFloatingText(`${dashDmg}!`, e.x, e.y - 24, '#fde047', { crit: true });
+                    this.vfx.emitCrossFlash(e.x, e.y, 30, '#fef08a', 0.2);
+                    this.createParticles(e.x, e.y, '#38bdf8', 8);
+                }
+            }
+        }
+
+        if (hitAny) {
+            // 触发 38ms 精准微顿帧（Hitstop）+ 轻震屏，拉满刀刀到肉的爽感
+            this._hitstopTimer = 0.038;
+            this.shake(0.22);
+        } else {
+            this.shake(0.08);
+        }
+        this.audio?.shoot?.();
+        this._updateDashHud();
+    }
+
+    _updateDashHud() {
+        const fill = document.getElementById('dashCooldownFill');
+        const label = document.getElementById('dashCooldownText');
+        const btn = document.getElementById('btnDashSkill');
+        if (!fill || !label || !btn) return;
+        const ready = this._dashCooldown <= 0;
+        const pct = ready ? 100 : Math.max(0, (1 - this._dashCooldown / this._dashMaxCooldown) * 100);
+        fill.style.width = `${pct}%`;
+        label.textContent = ready ? '就绪 [空格/左键]' : `${this._dashCooldown.toFixed(1)}s`;
+        btn.classList.toggle('ready', ready);
+    }
+
     openLeaderboard() {
         this.ui.showLeaderboard(this.save.highScores || [], loadSpeedrunScores(), () => {
             /* closed */
@@ -1144,7 +1319,15 @@ export class Game {
         // when no pad is attached.
         this.input.pollGamepad?.();
         if (this.state === GameState.PLAYING) {
-            this.update(dt);
+            // 层级顿帧：微顿帧期间实体短暂定格，但特效和震屏保持推进，强化打击感
+            if (this._hitstopTimer > 0) {
+                this._hitstopTimer = Math.max(0, this._hitstopTimer - dt);
+                this.camera.update(dt);
+                this.vfx.update(dt * 0.5);
+            } else {
+                this.update(dt);
+                this.vfx.update(dt);
+            }
         }
         // iter-20: pass the canvas viewport so EffectLayer can recycle
         // off-screen emoji rain drops without reaching back into the DOM.
@@ -1160,6 +1343,10 @@ export class Game {
 
     update(dt) {
         this.gameTime += dt;
+        if (this._dashCooldown > 0) {
+            this._dashCooldown = Math.max(0, this._dashCooldown - dt);
+            this._updateDashHud();
+        }
 
         const { hpMult, dmgMult, diff } = this._computeDifficultyMults();
         this.enemyDmgMult = dmgMult; // used by enemy projectile spawn
@@ -1768,6 +1955,7 @@ export class Game {
 
         for (const o of this.expOrbs) o.render(ctx);
         for (const m of this.mines) m.render(ctx);
+        this.vfx.renderTrails(ctx);
         this._renderEnemies(ctx);
         if (this.player) {
             this.player.render(ctx);
@@ -1776,6 +1964,7 @@ export class Game {
         }
         for (const p of this.projectiles) p.render(ctx);
         for (const ep of this.enemyProjectiles) ep.render(ctx);
+        this.vfx.renderOverlay(ctx);
         for (const p of this.particles) p.render(ctx);
         for (const t of this.floatingTexts) t.render(ctx);
 

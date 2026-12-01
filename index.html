@@ -71,7 +71,12 @@
                 <div id="topRight" class="hud">
                     <div><span data-i18n="kills">KILLS</span>: <span id="kills">0</span></div>
                     <div id="fpsCounter" class="hud-sub" style="display: none">0 fps</div>
-                    <button id="btnPause" class="icon-btn" aria-label="Pause">⏸</button>
+                    <div class="hud-btn-row">
+                        <button id="btnArtStyle" class="art-toggle-btn" title="切换画风：高清立绘 / Q萌矢量">
+                            画风: 立绘
+                        </button>
+                        <button id="btnPause" class="icon-btn" aria-label="Pause">⏸</button>
+                    </div>
                 </div>
 
                 <div id="bottomLeft" class="hud">
@@ -85,6 +90,16 @@
                     </div>
                     <div class="chip-row" id="passiveIcons" role="list" aria-label="Passives"></div>
                 </div>
+
+                <button id="btnDashSkill" class="dash-skill-hud ready" type="button">
+                    <div class="dash-skill-top">
+                        <span>⚡ 星刃冲刺斩</span>
+                        <span id="dashCooldownText">就绪 [空格/左键]</span>
+                    </div>
+                    <div class="dash-cd-track">
+                        <div id="dashCooldownFill" class="dash-cd-fill" style="width: 100%"></div>
+                    </div>
+                </button>
 
                 <div
                     class="chip-row weapon-icons"
@@ -173,6 +188,7 @@
                     </div>
                     <div class="instructions">
                         <div>• <span data-i18n="move">WASD / 方向键 或 触屏摇杆走位</span></div>
+                        <div>• <span>空格键 / 鼠标左键 释放「⚡ 星刃冲刺斩」主动突进清怪</span></div>
                         <div>
                             • <span data-i18n="autoAttack">星刃武器全自动锁定攻击周围妖灵</span>
                         </div>

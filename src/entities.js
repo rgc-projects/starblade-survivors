@@ -44,6 +44,9 @@ export class Player {
         this.unhitTimer = 0; // seconds since last damage taken
         this.facingX = 1;
         this.isMoving = false;
+        this.attackAnimTimer = 0;
+        this.dashAnimTimer = 0;
+        this._trailAccum = 0;
     }
 
     update(dt, game) {
@@ -51,6 +54,21 @@ export class Player {
         const v = game.input.getMoveVector();
         if (Math.abs(v.x) > 0.05) this.facingX = v.x > 0 ? 1 : -1;
         this.isMoving = Math.hypot(v.x, v.y) > 0.05;
+        if (this.attackAnimTimer > 0) this.attackAnimTimer = Math.max(0, this.attackAnimTimer - dt);
+        if (this.dashAnimTimer > 0) this.dashAnimTimer = Math.max(0, this.dashAnimTimer - dt);
+
+        // 奔跑霓虹步尘 & 疾影残影（极度增强移动灵动感）
+        if (this.isMoving && game?.vfx) {
+            this._trailAccum += dt;
+            const interval = this.dashAnimTimer > 0 ? 0.035 : 0.13;
+            if (this._trailAccum >= interval) {
+                this._trailAccum = 0;
+                game.emitHeroAfterimage?.();
+                if (Math.random() < 0.75) {
+                    game.createParticles?.(this.x, this.y + this.size * 0.75, '#38bdf8', 1);
+                }
+            }
+        }
         // iter-14: stage modifier (e.g. tundra applies 0.9 here for icy
         // footing). Defaults to 1 when no stage modifiers are present so
         // forest/crypt and unit tests that don't construct a full Game still
@@ -252,6 +270,7 @@ export class Enemy {
         this.id = type.id;
         this.boss = !!type.boss;
         this.flashTimer = 0;
+        this.hitSquash = 0;
         this.ability = type.ability;
         this.abilityTimer = 3;
 
@@ -328,6 +347,7 @@ export class Enemy {
             this.x += vx * dt;
             this.y += vy * dt;
             if (this.flashTimer > 0) this.flashTimer -= dt;
+        if (this.hitSquash > 0) this.hitSquash = Math.max(0, this.hitSquash - dt * 6.5);
             return;
         }
 
@@ -405,6 +425,7 @@ export class Enemy {
         if (Math.abs(vx) > 2) this.facingX = vx > 0 ? 1 : -1;
 
         if (this.flashTimer > 0) this.flashTimer -= dt;
+        if (this.hitSquash > 0) this.hitSquash = Math.max(0, this.hitSquash - dt * 6.5);
 
         if (this.boss) {
             this.abilityTimer -= dt;
@@ -415,7 +436,7 @@ export class Enemy {
         }
     }
 
-    takeDamage(damage) {
+    takeDamage(damage, knockX = 0, knockY = 0) {
         let dmg = damage;
         if (this.shielded && this.shieldHp > 0) {
             const reduction = this.type.damageReduction ?? 0.5;
@@ -427,7 +448,13 @@ export class Enemy {
             }
         }
         this.hp -= dmg;
-        this.flashTimer = 0.08;
+        this.flashTimer = 0.09;
+        this.hitSquash = 1.0;
+        // 物理击退反馈（Boss 免疫）
+        if (!this.boss && (knockX !== 0 || knockY !== 0)) {
+            this.x += knockX;
+            this.y += knockY;
+        }
     }
 
     render(ctx) {
@@ -661,6 +688,7 @@ export class Mine {
                     );
                 }
             }
+            game.vfx?.emitShockwave(this.x, this.y, this.radius, '#fb923c', 0.32);
             game.createParticles(this.x, this.y, '#ff8833', 20);
             game.shake(0.25);
             game.audio?.explosion?.();

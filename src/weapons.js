@@ -169,13 +169,50 @@ export class Weapon {
             if (hit.has(enemy)) continue;
             hit.add(enemy);
             const dmg = this._rollCrit(player, game, baseDmg, enemy.x, enemy.y - 20, '#ffaa00');
-            enemy.takeDamage(dmg);
+            const dist = Math.hypot(dx, dy) || 1;
+            enemy.takeDamage(dmg, (dx / dist) * 14, (dy / dist) * 14);
+            game.vfx?.emitCrossFlash(enemy.x, enemy.y, 20, '#67e8f9', 0.14);
         }
+        // 触发主角挥砍前倾动作 + 凌厉双侧青蓝/绯红月牙刀光（彻底解决“看不出在挥砍”的痛点）
+        player.attackAnimTimer = 0.22;
         if (evolved) {
+            game.vfx?.emitSlashArc({
+                x: player.x,
+                y: player.y,
+                angle: Math.random() * Math.PI * 2,
+                radius: range,
+                color: '#fb7185',
+                accentColor: '#f43f5e',
+                thickness: 22,
+                duration: 0.28,
+                fullCircle: true
+            });
             game.createParticles(player.x, player.y, '#ff6644', 12);
         } else {
-            game.createParticles(player.x - range / 2, player.y, '#ffaa00', 5);
-            game.createParticles(player.x + range / 2, player.y, '#ffaa00', 5);
+            game.vfx?.emitSlashArc({
+                x: player.x + 12,
+                y: player.y,
+                angle: 0,
+                radius: Math.max(76, range),
+                spread: Math.PI * 0.72,
+                color: '#22d3ee',
+                accentColor: '#f43f5e',
+                thickness: 16,
+                duration: 0.22
+            });
+            game.vfx?.emitSlashArc({
+                x: player.x - 12,
+                y: player.y,
+                angle: Math.PI,
+                radius: Math.max(76, range),
+                spread: Math.PI * 0.72,
+                color: '#22d3ee',
+                accentColor: '#f43f5e',
+                thickness: 16,
+                duration: 0.22
+            });
+            game.createParticles(player.x - range / 2, player.y, '#67e8f9', 5);
+            game.createParticles(player.x + range / 2, player.y, '#67e8f9', 5);
         }
         game.audio.shoot();
     }
@@ -234,6 +271,8 @@ export class Weapon {
             if (!target) break;
             const dmg = this._rollCrit(player, game, baseDmg, target.x, target.y - 20, '#ffff66');
             target.takeDamage(dmg);
+            game.vfx?.emitLightning(target.x, target.y - 260, target.x, target.y, '#a855f7', 0.22);
+            game.vfx?.emitCrossFlash(target.x, target.y, 26, '#fef08a', 0.16);
             game.createParticles(target.x, target.y, '#ffff66', 14);
 
             if (this.def.chain && this.level >= 3) {
@@ -243,11 +282,6 @@ export class Weapon {
                 for (let c = 0; c < chainCount; c++) {
                     let nearest = null,
                         minD = Infinity;
-                    // iter-16 perf: Lightning chain hops within 180 px, so
-                    // a per-hop spatial probe of the same radius is the
-                    // exact set we want. Drops chain cost from O(C × N) to
-                    // O(C × cells_in_180px) which is small-constant on
-                    // even the densest waves.
                     const hopCands = game?.spatial
                         ? game.spatial.queryRect(current.x, current.y, 180)
                         : game.enemies;
@@ -261,6 +295,7 @@ export class Weapon {
                     }
                     if (!nearest) break;
                     nearest.takeDamage(dmg * 0.7);
+                    game.vfx?.emitLightning(current.x, current.y, nearest.x, nearest.y, '#c084fc', 0.2);
                     game.createParticles(nearest.x, nearest.y, '#ffff66', 8);
                     chained.add(nearest);
                     current = nearest;
@@ -345,6 +380,7 @@ export class Weapon {
                 }
             }
         }
+        game.vfx?.emitShockwave(player.x, player.y, range, '#38bdf8', 0.36);
         game.createParticles(player.x, player.y, '#aaeeff', 24);
         if (this.isEvolved()) {
             // Queue a follow-up pulse ~0.4s later, at 60% damage. Goes through
@@ -398,6 +434,7 @@ export class Weapon {
             const dmg = this._rollCrit(player, game, baseDmg, e.x, e.y - 16, '#ff66aa');
             e.takeDamage(dmg);
             totalDmg += dmg;
+            game.vfx?.emitBeam(player.x, player.y, e.x, e.y, '#f43f5e', 0.16);
             // Cheap "tether" visual = particle streak.
             game.createParticles((player.x + e.x) / 2, (player.y + e.y) / 2, '#ff88cc', 2);
         }
