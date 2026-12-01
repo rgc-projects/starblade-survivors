@@ -155,6 +155,20 @@ export class WorldVfxLayer {
                 const dw = nw * sc;
                 const dh = nh * sc;
                 ctx.drawImage(tr.img, -dw / 2, -dh * 0.56, dw, dh);
+            } else {
+                // Q萌模式下的猫耳残影剪影
+                ctx.fillStyle = tr.color;
+                ctx.beginPath();
+                ctx.arc(0, -6, 13, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(-10, -14);
+                ctx.lineTo(-14, -25);
+                ctx.lineTo(-3, -17);
+                ctx.moveTo(10, -14);
+                ctx.lineTo(14, -25);
+                ctx.lineTo(3, -17);
+                ctx.fill();
             }
             ctx.restore();
         }

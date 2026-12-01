@@ -51,9 +51,10 @@ test('customization: WorldVfxLayer emits and decays slash arcs, lightning, and t
     assert.equal(vfx.trails.length, 0);
 });
 
-test('customization: art style toggles cleanly between hd and cute', () => {
-    setArtStyle('cute');
+test('customization: art style defaults to cute and toggles cleanly', () => {
     assert.equal(getArtStyle(), 'cute');
     setArtStyle('hd');
     assert.equal(getArtStyle(), 'hd');
+    setArtStyle('cute');
+    assert.equal(getArtStyle(), 'cute');
 });
