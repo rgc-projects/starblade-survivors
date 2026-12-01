@@ -42,7 +42,7 @@
         />
         <meta name="twitter:image" content="./docs/og-card.svg" />
 
-        <link rel="stylesheet" href="./styles.css" />
+        <link rel="stylesheet" href="./styles.css?v=2" />
     </head>
     <body>
         <div id="gameContainer" aria-label="Survivor game">
@@ -220,8 +220,7 @@
                     </div>
                     <div class="hotkey-hint" aria-hidden="true">
                         <span data-i18n="hotkeyHint"
-                            >Tip: <kbd>P</kbd>/<kbd>Esc</kbd> pause · <kbd>M</kbd> mute ·
-                            <kbd>H</kbd> help</span
+                            >快捷键：WASD 移动 · P/Esc 暂停 · M 静音 · H 帮助</span
                         >
                     </div>
                 </div>
@@ -318,7 +317,7 @@
         </div>
 
         <script type="module">
-            import { boot } from './src/main.js';
+            import { boot } from './src/main.js?v=2';
             const game = boot();
             // Pause button (UI click) mirrors Esc.
             document
@@ -326,14 +325,19 @@
                 ?.addEventListener('click', () => game.togglePause());
         </script>
 
-        <!-- Optional offline support. SW registration is a no-op on file:// -->
+        <!-- 注销旧版 Service Worker 与缓存，确保开发与热更新实时生效 -->
         <script>
-            if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-                window.addEventListener('load', () => {
-                    navigator.serviceWorker
-                        .register('./service-worker.js')
-                        .catch((err) => console.warn('[sw] registration failed', err));
-                });
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker
+                    .getRegistrations()
+                    .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+                    .catch(() => {});
+            }
+            if ('caches' in window) {
+                caches
+                    .keys()
+                    .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+                    .catch(() => {});
             }
         </script>
     </body>

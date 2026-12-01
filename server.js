@@ -32,7 +32,8 @@ function safeJoin(root, reqPath) {
 }
 
 const server = http.createServer((req, res) => {
-    const filePath = safeJoin(ROOT, req.url === '/' ? '/index.html' : req.url);
+    const pathname = (req.url || '/').split('?')[0];
+    const filePath = safeJoin(ROOT, pathname === '/' ? '/index.html' : pathname);
     if (!filePath) {
         res.writeHead(403);
         res.end('Forbidden');

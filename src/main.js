@@ -625,6 +625,26 @@ export class Game {
             (CONFIG.ARENA_HEIGHT ?? CONFIG.CANVAS_HEIGHT) / 2
         );
         this.player.weapons.push(new Weapon(WEAPONS.WHIP));
+        // 开局预刷 6 只外围先锋小怪，让玩家 2 秒内立即进入割草爽感节奏
+        const diffKey = String(this.save.settings.difficulty || 'normal').toUpperCase();
+        const diffCfg = Difficulty[diffKey] || Difficulty.NORMAL;
+        const initHpMult = (diffCfg.hpMult ?? 1) * (this.stageMods?.enemyHpMult ?? 1);
+        const initDmgMult = diffCfg.dmgMult ?? 1;
+        const initPool = this.currentWave?.pool || ['bat', 'zombie'];
+        for (let i = 0; i < 6; i++) {
+            const ang = (i / 6) * Math.PI * 2 + 0.35;
+            const dist = 260 + (i % 2) * 75;
+            const enemyDef = findEnemyDef(initPool[i % initPool.length]) || ENEMIES.BAT;
+            this.enemies.push(
+                new Enemy(
+                    this.player.x + Math.cos(ang) * dist,
+                    this.player.y + Math.sin(ang) * dist,
+                    enemyDef,
+                    initHpMult,
+                    initDmgMult
+                )
+            );
+        }
         // Snap camera to player at run start so the first frame doesn't show
         // a one-tick lerp from (0,0).
         this._updateCamera();

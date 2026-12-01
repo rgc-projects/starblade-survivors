@@ -1290,6 +1290,7 @@ body {
 }
 
 .upgrade-option {
+    width: 100% !important;
     background: linear-gradient(135deg, rgba(23, 31, 64, 0.92), rgba(15, 20, 42, 0.96)) !important;
     border: 1.5px solid rgba(56, 189, 248, 0.35) !important;
     transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease !important;

@@ -538,63 +538,63 @@ export const BOSSES = {
 // back to the final entry once gameTime exceeds the last window.
 // ---------------------------------------------------------------------------
 export const WAVES = [
-    { from: 0, to: 30, pool: ['bat', 'zombie'], spawnMult: 1.0, label: 'Opening' },
-    { from: 30, to: 60, pool: ['bat', 'zombie', 'skeleton'], spawnMult: 1.1, label: 'Wave 2' },
+    { from: 0, to: 30, pool: ['bat', 'zombie'], spawnMult: 1.0, label: '初现妖影' },
+    { from: 30, to: 60, pool: ['bat', 'zombie', 'skeleton'], spawnMult: 1.1, label: '机兵夜袭' },
     {
         from: 60,
         to: 90,
         pool: ['zombie', 'skeleton', 'mage'],
         spawnMult: 1.15,
-        label: 'Cultists'
+        label: '紫晶秘术'
     },
     {
         from: 90,
         to: 120,
         pool: ['skeleton', 'wolf', 'ghost', 'mage'],
         spawnMult: 1.2,
-        label: 'Pack'
+        label: '啸月狼潮'
     },
     {
         from: 120,
         to: 180,
         pool: ['wolf', 'ghost', 'slime', 'mage', 'bomber'],
         spawnMult: 1.3,
-        label: 'Splitters'
+        label: '分裂狂潮'
     },
     {
         from: 180,
         to: 240,
         pool: ['wolf', 'golem', 'ghost', 'slime', 'bomber'],
         spawnMult: 1.4,
-        label: 'Vanguard'
+        label: '重装先锋'
     },
     {
         from: 240,
         to: 300,
         pool: ['golem', 'ghost', 'slime', 'mage', 'illusionist'],
         spawnMult: 1.5,
-        label: 'Pressure'
+        label: '幻狐围城'
     },
     {
         from: 300,
         to: 420,
         pool: ['wolf', 'golem', 'ghost', 'slime', 'mage', 'bomber', 'illusionist'],
         spawnMult: 1.6,
-        label: 'Post-Reaper'
+        label: '死神降临'
     },
     {
         from: 420,
         to: 600,
         pool: ['golem', 'slime', 'mage', 'ghost', 'wolf', 'illusionist'],
         spawnMult: 1.75,
-        label: 'Escalation'
+        label: '百妖夜行'
     },
     {
         from: 600,
         to: Infinity,
         pool: ['golem', 'slime', 'mage', 'ghost', 'wolf', 'skeleton', 'bomber', 'illusionist'],
         spawnMult: 2.0,
-        label: 'Endgame'
+        label: '无尽终劫'
     }
 ];
 

@@ -520,7 +520,7 @@ export class UI {
             const hsec = Math.floor(hs.timeSurvived % 60)
                 .toString()
                 .padStart(2, '0');
-            this.els.highScore.textContent = `${t('highScore')}: ${hm}:${hsec} · ${hs.kills}K`;
+            this.els.highScore.textContent = `${t('highScore')}: ${hm}:${hsec} · ${hs.kills} 斩`;
         }
 
         if (this.els.waveLabel && game.currentWave) {
@@ -597,10 +597,10 @@ export class UI {
                     ? lvl >= CONFIG.WEAPON_MAX_LEVEL
                     : lvl >= CONFIG.PASSIVE_MAX_STACK;
             const label = isMaxed
-                ? ' (MAXED)'
+                ? '（满级）'
                 : lvl > 0
                   ? ` (${up.type === 'weapon' ? 'Lv.' : 'x'}${lvl + 1})`
-                  : ' (New!)';
+                  : '（新！）';
             const willEvolve =
                 up.type === 'weapon' &&
                 !isMaxed &&

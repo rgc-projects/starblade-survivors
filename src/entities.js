@@ -402,6 +402,7 @@ export class Enemy {
 
         this.x += vx * dt;
         this.y += vy * dt;
+        if (Math.abs(vx) > 2) this.facingX = vx > 0 ? 1 : -1;
 
         if (this.flashTimer > 0) this.flashTimer -= dt;
 
