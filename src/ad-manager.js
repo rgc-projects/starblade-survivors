@@ -42,30 +42,36 @@ export class AdManager {
 
         let rewarded = false;
         try {
-            const rt = getMiniGameRuntime();
-            if (!rt || typeof rt.createRewardedVideoAd !== 'function') {
-                // Web 调试阶段自动模拟观看完成，方便验收完整业务流程
-                rewarded = true;
+            const rgcSdk = typeof globalThis !== 'undefined' ? globalThis.__RGC_SDK__ : null;
+            if (rgcSdk && rgcSdk.ads) {
+                const res = await rgcSdk.ads.showRewarded(scene);
+                rewarded = Boolean(res && res.rewarded);
             } else {
-                const adUnitId = AD_UNIT_MAP[scene] || AD_UNIT_MAP.revive;
-                const ad = rt.createRewardedVideoAd({ adUnitId });
-                rewarded = await new Promise((resolve) => {
-                    let settled = false;
-                    const done = (ok) => {
-                        if (settled) return;
-                        settled = true;
-                        ad.offClose?.(onClose);
-                        ad.offError?.(onError);
-                        resolve(ok);
-                    };
-                    const onClose = (res) => done(Boolean(res && res.isEnded));
-                    const onError = () => done(false);
-                    ad.onClose(onClose);
-                    ad.onError(onError);
-                    ad.load()
-                        .then(() => ad.show())
-                        .catch(() => done(false));
-                });
+                const rt = getMiniGameRuntime();
+                if (!rt || typeof rt.createRewardedVideoAd !== 'function') {
+                    // Web 调试阶段自动模拟观看完成，方便验收完整业务流程
+                    rewarded = true;
+                } else {
+                    const adUnitId = AD_UNIT_MAP[scene] || AD_UNIT_MAP.revive;
+                    const ad = rt.createRewardedVideoAd({ adUnitId });
+                    rewarded = await new Promise((resolve) => {
+                        let settled = false;
+                        const done = (ok) => {
+                            if (settled) return;
+                            settled = true;
+                            ad.offClose?.(onClose);
+                            ad.offError?.(onError);
+                            resolve(ok);
+                        };
+                        const onClose = (res) => done(Boolean(res && res.isEnded));
+                        const onError = () => done(false);
+                        ad.onClose(onClose);
+                        ad.onError(onError);
+                        ad.load()
+                            .then(() => ad.show())
+                            .catch(() => done(false));
+                    });
+                }
             }
         } catch {
             rewarded = false;

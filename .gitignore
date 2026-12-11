@@ -1,4 +1,4 @@
-# Dependencies
+﻿# Dependencies
 node_modules/
 
 # Logs
@@ -33,3 +33,5 @@ Thumbs.db
 # Temp files
 *.tmp
 *.temp
+dist/
+releases/

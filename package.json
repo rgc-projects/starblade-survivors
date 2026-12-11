@@ -8,6 +8,12 @@
     "scripts": {
         "start": "node server.js",
         "dev": "node server.js",
+        "dev:rgc": "rgc dev --target web",
+        "build": "rgc build --target taptap",
+        "build:web": "rgc build --target web",
+        "pack:taptap": "rgc pack --target taptap",
+        "pack:android": "rgc pack --target android",
+        "doctor": "rgc doctor",
         "lint": "eslint \"src/**/*.js\" \"test/**/*.js\" server.js",
         "lint:fix": "eslint --fix \"src/**/*.js\" \"test/**/*.js\" server.js",
         "format": "prettier --write \"**/*.{js,html,css,md,json}\"",
@@ -48,10 +54,14 @@
         "url": "https://github.com/ricardo-foundry/canvas-vampire-survivors/issues"
     },
     "homepage": "https://github.com/ricardo-foundry/canvas-vampire-survivors#readme",
+    "dependencies": {
+        "@rgc/game-kit": "github:rgc-projects/rgc-game-kit#v0.1.1"
+    },
     "devDependencies": {
         "@axe-core/playwright": "^4.11.2",
         "eslint": "^9.0.0",
         "playwright": "^1.59.1",
-        "prettier": "^3.2.0"
+        "prettier": "^3.2.0",
+        "vite": "^6.0.3"
     }
 }
