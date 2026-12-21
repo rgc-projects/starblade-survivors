@@ -55,7 +55,7 @@
     },
     "homepage": "https://github.com/ricardo-foundry/canvas-vampire-survivors#readme",
     "dependencies": {
-        "@rgc/game-kit": "github:rgc-projects/rgc-game-kit#v0.1.1"
+        "@rgc/game-kit": "github:rgc-projects/rgc-game-kit#v0.1.3"
     },
     "devDependencies": {
         "@axe-core/playwright": "^4.11.2",
